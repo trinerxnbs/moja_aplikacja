@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lista zadań</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: rgba(22, 29, 49, 0.88);
+      --panel-solid: #161d31;
+      --text: #f5f7ff;
+      --muted: #98a2bc;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #8b5cf6;
+      --accent-light: #a78bfa;
+      --danger: #fb7185;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px 16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.16), transparent 32rem),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.10), transparent 30rem),
+        var(--bg);
+    }
+
+    .corner-signature {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      z-index: 10;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .app {
+      width: min(680px, 100%);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      background: var(--panel);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(18px);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 7vw, 42px);
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      min-width: 0;
+      height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0 16px;
+      outline: none;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.055);
+      font: inherit;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    input::placeholder { color: #747f9b; }
+
+    input:focus {
+      border-color: var(--accent-light);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+    }
+
+    button {
+      border: 0;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .add-button {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 12px;
+      background: var(--accent);
+      font-weight: 750;
+      box-shadow: 0 8px 24px rgba(139, 92, 246, 0.28);
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    .add-button:hover { background: #9f7aea; transform: translateY(-1px); }
+
+    .summary {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 2px 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+      padding: 8px 10px 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      animation: enter 180ms ease-out;
+    }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .check {
+      appearance: none;
+      width: 21px;
+      height: 21px;
+      margin: 0;
+      border: 2px solid #66708d;
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+    }
+
+    .check::before {
+      content: "";
+      width: 10px;
+      height: 6px;
+      border-left: 2px solid white;
+      border-bottom: 2px solid white;
+      transform: rotate(-45deg) scale(0);
+      transition: transform 120ms ease;
+    }
+
+    .check:checked {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .check:checked::before { transform: rotate(-45deg) scale(1) translateY(-1px); }
+
+    .task-name {
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+      transition: color 160ms ease, opacity 160ms ease;
+    }
+
+    .task.completed .task-name {
+      color: var(--muted);
+      opacity: 0.72;
+      text-decoration: line-through;
+    }
+
+    .delete {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: transparent;
+      color: #8791aa;
+      font-size: 20px;
+      transition: color 160ms ease, background 160ms ease;
+    }
+
+    .delete:hover {
+      color: var(--danger);
+      background: rgba(251, 113, 133, 0.12);
+    }
+
+    .empty {
+      display: none;
+      padding: 34px 12px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty.visible { display: block; }
+
+    @media (max-width: 480px) {
+      .app { padding: 20px; border-radius: 18px; }
+      .composer { grid-template-columns: 1fr; }
+      .add-button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="corner-signature" aria-label="F.K">F.K</div>
+  <main class="app">
+    <h1>Lista zadań</h1>
+    <p class="subtitle">Małe kroki, duży postęp.</p>
+
+    <form class="composer" id="taskForm">
+      <input id="taskInput" type="text" placeholder="Co masz do zrobienia?" maxlength="120" autocomplete="off" aria-label="Nowe zadanie">
+      <button class="add-button" type="submit">Dodaj</button>
+    </form>
+
+    <div class="summary">
+      <span id="remaining">0 do wykonania</span>
+      <span id="completed">0 zakończonych</span>
+    </div>
+
+    <ul id="taskList"></ul>
+    <div class="empty" id="empty">Brak zadań. Dodaj swoje pierwsze!</div>
+  </main>
+
+  <script>
+    const form = document.getElementById("taskForm");
+    const input = document.getElementById("taskInput");
+    const list = document.getElementById("taskList");
+    const empty = document.getElementById("empty");
+    const remainingLabel = document.getElementById("remaining");
+    const completedLabel = document.getElementById("completed");
+
+    let tasks = JSON.parse(localStorage.getItem("todoTasks") || "[]");
+
+    function save() {
+      localStorage.setItem("todoTasks", JSON.stringify(tasks));
+    }
+
+    function plural(count, singular, few, many) {
+      if (count === 1) return singular;
+      if (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 10 || count % 100 >= 20)) return few;
+      return many;
+    }
+
+    function render() {
+      list.replaceChildren();
+
+      tasks.forEach((task) => {
+        const item = document.createElement("li");
+        item.className = "task" + (task.completed ? " completed" : "");
+        item.dataset.id = task.id;
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.className = "check";
+        check.checked = task.completed;
+        check.setAttribute("aria-label", "Oznacz zadanie jako " + (task.completed ? "niezakończone" : "zakończone"));
+
+        const name = document.createElement("span");
+        name.className = "task-name";
+        name.textContent = task.text;
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "delete";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Usuń zadanie");
+
+        item.append(check, name, remove);
+        list.append(item);
+      });
+
+      const completed = tasks.filter(task => task.completed).length;
+      const remaining = tasks.length - completed;
+      remainingLabel.textContent = `${remaining} ${plural(remaining, "zadanie do wykonania", "zadania do wykonania", "zadań do wykonania")}`;
+      completedLabel.textContent = `${completed} ${plural(completed, "zakończone", "zakończone", "zakończonych")}`;
+      empty.classList.toggle("visible", tasks.length === 0);
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) {
+        input.focus();
+        return;
+      }
+
+      tasks.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), text, completed: false });
+      input.value = "";
+      save();
+      render();
+      input.focus();
+    });
+
+    list.addEventListener("change", (event) => {
+      if (!event.target.classList.contains("check")) return;
+      const item = event.target.closest(".task");
+      const task = tasks.find(task => task.id === item.dataset.id);
+      if (task) {
+        task.completed = event.target.checked;
+        save();
+        render();
+      }
+    });
+
+    list.addEventListener("click", (event) => {
+      if (!event.target.classList.contains("delete")) return;
+      const item = event.target.closest(".task");
+      tasks = tasks.filter(task => task.id !== item.dataset.id);
+      save();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
